@@ -23,7 +23,7 @@
 
 ### 直接运行（便携版）
 
-解压 `老张的解析器-v1.0.0-win-x64-portable.zip`，双击 `老张的解析器.exe` 即可使用，无需安装 Node.js。
+从 [Releases](https://github.com/555ddd-pixel/laozhang-parser/releases/latest) 下载 `laozhang-parser-v1.0.0-win-x64-portable.zip`，解压后双击 `老张的解析器.exe` 即可使用，无需安装 Node.js。
 
 ### 从源码运行
 
