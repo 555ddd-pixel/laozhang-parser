@@ -1,0 +1,18 @@
+{
+  "name": "laozhang-parser",
+  "productName": "老张的解析器",
+  "version": "1.0.0",
+  "description": "老张的解析器：集成多网盘链接解析、多线程下载、浏览器资源嗅探与边下边播的桌面工具",
+  "main": "src/main/main.js",
+  "author": "555ddd-pixel",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "43.3.0"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0"
+  }
+}

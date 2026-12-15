@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src http://127.0.0.1:* file:; font-src 'self' data:; connect-src 'self';">
+  <title>老张的解析器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 48 48" width="30" height="30"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d8bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="13" fill="url(#lg)"/><path d="M24 12v16m0 0l-6.5-6.5M24 28l6.5-6.5M14 34h20" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">老张的解析器</div>
+        <div class="brand-sub">LaoZhang Parser</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-page="home"><span class="nav-ic" data-ic="home"></span>工作台</button>
+      <button class="nav-item" data-page="downloads"><span class="nav-ic" data-ic="download"></span>下载管理<em class="nav-badge hidden" id="navActive"></em></button>
+      <button class="nav-item" data-page="sniff"><span class="nav-ic" data-ic="radar"></span>资源嗅探</button>
+      <button class="nav-item" data-page="tools"><span class="nav-ic" data-ic="tools"></span>工具箱</button>
+      <button class="nav-item" data-page="library"><span class="nav-ic" data-ic="bookmark"></span>书签与历史</button>
+      <button class="nav-item" data-page="settings"><span class="nav-ic" data-ic="settings"></span>设置</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="tiny-stat">
+        <div class="tiny-dot"></div>
+        <span id="sideSpeed">0 B/s</span>
+        <span class="dot-sep">·</span>
+        <span id="sideActive">0 个任务</span>
+      </div>
+      <div class="ver" id="sideVersion">v1.0.0</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">工作台</h1>
+        <p id="pageSub">多网盘解析 · 多线程下载 · 资源嗅探，一站完成</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn ghost" id="btnTopSniff"><span data-ic="radar"></span>嗅探浏览器</button>
+        <button class="btn ghost icon-only" id="btnTheme" title="切换主题"><span data-ic="moon"></span></button>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+
+      <!-- ============ 工作台 ============ -->
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="hero-glow"></div>
+          <div class="hero-body">
+            <div class="hero-chip"><span data-ic="spark"></span>智能识别链接类型，自动选择最佳下载方式</div>
+            <h2>把链接丢进来，<br>剩下的交给<span class="grad-text">老张</span>。</h2>
+            <p class="hero-desc">支持夸克网盘、UC 网盘分享链接解析，也支持 HTTP 直链与 m3u8 视频流直接下载。</p>
+            <div class="parse-box">
+              <textarea id="parseInput" spellcheck="false" placeholder="粘贴分享链接、直链或 m3u8 地址…&#10;例如：https://pan.quark.cn/s/xxxxxx 提取码：abcd  或  https://example.com/video.mp4"></textarea>
+              <div class="parse-actions">
+                <button class="btn subtle" id="btnParsePaste"><span data-ic="clipboard"></span>粘贴</button>
+                <button class="btn subtle" id="btnParseClear">清空</button>
+                <button class="btn primary" id="btnParse"><span data-ic="search"></span>解析链接</button>
+              </div>
+            </div>
+            <div class="chips">
+              <span class="chip"><i class="chip-dot c1"></i>夸克网盘</span>
+              <span class="chip"><i class="chip-dot c2"></i>UC 网盘</span>
+              <span class="chip"><i class="chip-dot c3"></i>HTTP 直链</span>
+              <span class="chip"><i class="chip-dot c4"></i>HLS m3u8</span>
+              <span class="chip ghost">其他网盘可配置自定义解析接口</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card result-card hidden" id="parseCard">
+          <div class="card-head">
+            <div class="result-title">
+              <div class="provider-badge" id="parseProvider">夸克网盘</div>
+              <div>
+                <div class="result-name" id="parseTitle">解析结果</div>
+                <div class="result-meta" id="parseMeta">0 个文件</div>
+              </div>
+            </div>
+            <div class="result-btns">
+              <button class="btn subtle" id="btnBookmarkResult"><span data-ic="bookmark"></span>存为书签</button>
+              <button class="btn subtle" id="btnSelectAll">全选 / 反选</button>
+              <button class="btn primary" id="btnDownloadSelected"><span data-ic="download"></span>下载选中</button>
+            </div>
+          </div>
+          <div class="parse-error hidden" id="parseError"></div>
+          <div class="file-table" id="parseFiles"></div>
+          <div class="parse-warn hidden" id="parseWarn"></div>
+        </div>
+
+        <div class="section-row">
+          <h3 class="section-title">进行中的任务</h3>
+          <button class="btn link" data-goto="downloads">查看全部 →</button>
+        </div>
+        <div id="homeActive" class="home-active"></div>
+
+        <div class="section-row"><h3 class="section-title">集成的能力</h3></div>
+        <div class="feature-grid">
+          <div class="feature-card" data-goto="home">
+            <div class="f-icon blue"><span data-ic="layers"></span></div>
+            <div class="f-title">多网盘统一解析</div>
+            <div class="f-desc">分享链接自动识别网盘类型，目录递归扫描，免转存获取直链；可扩展自定义解析接口。</div>
+          </div>
+          <div class="feature-card" data-goto="downloads">
+            <div class="f-icon violet"><span data-ic="zap"></span></div>
+            <div class="f-title">多线程下载引擎</div>
+            <div class="f-desc">HTTP Range 分段并发、断点续传与重启恢复、任务队列、限速、HLS 分片合并下载。</div>
+          </div>
+          <div class="feature-card" data-goto="sniff">
+            <div class="f-icon cyan"><span data-ic="radar"></span></div>
+            <div class="f-title">内置嗅探浏览器</div>
+            <div class="f-desc">在程序内打开网页，自动捕获页面中的 mp4 / m3u8 / flv / 音频等媒体资源，一键下载。</div>
+          </div>
+          <div class="feature-card" data-goto="tools">
+            <div class="f-icon amber"><span data-ic="qr"></span></div>
+            <div class="f-title">实用工具箱</div>
+            <div class="f-desc">二维码识别、批量链接提取、GitHub 加速线路测速，以及 curl / aria2c 命令导出。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 下载管理 ============ -->
+      <section class="page" id="page-downloads">
+        <div class="toolbar">
+          <div class="seg" id="taskFilters">
+            <button class="seg-btn active" data-filter="all">全部</button>
+            <button class="seg-btn" data-filter="downloading">下载中</button>
+            <button class="seg-btn" data-filter="paused">已暂停</button>
+            <button class="seg-btn" data-filter="completed">已完成</button>
+            <button class="seg-btn" data-filter="error">出错</button>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn subtle" id="btnDownloadDir"><span data-ic="folder"></span>下载目录</button>
+          </div>
+        </div>
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <!-- ============ 资源嗅探 ============ -->
+      <section class="page" id="page-sniff">
+        <div class="sniper-hero card">
+          <div>
+            <div class="hero-chip"><span data-ic="radar"></span>Web 媒体资源捕获</div>
+            <h2 class="sniper-title">在程序里打开网页，自动捞出视频与音频直链</h2>
+            <p class="hero-desc">嗅探窗口会记录页面加载的 mp4、m3u8、flv、webm、mp3 等资源。点击下载时自动带上 Referer，配合多线程引擎与 HLS 合并，保存到本地。</p>
+            <div class="sniper-steps">
+              <div class="step"><b>1</b>打开嗅探浏览器并访问目标页面</div>
+              <div class="step"><b>2</b>播放视频，右侧列表自动出现资源</div>
+              <div class="step"><b>3</b>点击「下载」，回到这里查看进度</div>
+            </div>
+            <button class="btn primary big" id="btnOpenSniff"><span data-ic="radar"></span>打开嗅探浏览器</button>
+          </div>
+          <div class="sniper-art">
+            <div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div>
+            <div class="radar-circle"></div>
+            <span class="sniper-badge b1">video.mp4</span>
+            <span class="sniper-badge b2">index.m3u8</span>
+            <span class="sniper-badge b3">audio.m4a</span>
+          </div>
+        </div>
+        <div class="section-row">
+          <h3 class="section-title">已捕获的资源</h3>
+          <button class="btn link danger" id="btnClearSniffed">清空记录</button>
+        </div>
+        <div id="sniffList" class="sniff-list"></div>
+      </section>
+
+      <!-- ============ 工具箱 ============ -->
+      <section class="page" id="page-tools">
+        <div class="tools-grid">
+          <div class="card tool-card">
+            <div class="tool-head">
+              <div class="f-icon amber"><span data-ic="qr"></span></div>
+              <div><div class="f-title">二维码识别</div><div class="f-desc">识别截图中的二维码内容，可用于带二维码的分享页</div></div>
+            </div>
+            <div class="qr-drop" id="qrDrop" tabindex="0">
+              <input type="file" id="qrFile" accept="image/*" hidden>
+              <div class="qr-placeholder" id="qrPlaceholder">
+                <span data-ic="image"></span>
+                <div>点击选择图片，或将图片拖到这里 / 截图后直接 Ctrl+V 粘贴</div>
+              </div>
+              <canvas id="qrCanvas" class="hidden"></canvas>
+            </div>
+            <div class="qr-actions">
+              <button class="btn subtle" id="btnQrChoose">选择图片</button>
+              <button class="btn subtle" id="btnQrPasteTip">粘贴说明</button>
+            </div>
+            <div class="qr-result hidden" id="qrResult">
+              <div class="qr-text" id="qrText"></div>
+              <div class="qr-btns">
+                <button class="btn subtle" id="btnQrCopy"><span data-ic="copy"></span>复制内容</button>
+                <button class="btn primary hidden" id="btnQrParse">解析此链接</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card tool-card">
+            <div class="tool-head">
+              <div class="f-icon cyan"><span data-ic="link"></span></div>
+              <div><div class="f-title">批量链接提取</div><div class="f-desc">从任意文本中提取并去重所有 http/https 链接</div></div>
+            </div>
+            <textarea class="tool-textarea" id="linkInput" spellcheck="false" placeholder="粘贴含有多条链接的文本…"></textarea>
+            <div class="qr-actions">
+              <button class="btn primary" id="btnExtractLinks"><span data-ic="search"></span>提取链接</button>
+              <button class="btn subtle" id="btnCopyLinks">复制全部</button>
+            </div>
+            <div class="link-result" id="linkResult"><div class="empty-mini">尚未提取</div></div>
+          </div>
+
+          <div class="card tool-card">
+            <div class="tool-head">
+              <div class="f-icon violet"><span data-ic="github"></span></div>
+              <div><div class="f-title">GitHub 加速</div><div class="f-desc">为 GitHub 下载链接拼接镜像前缀并测试连通性</div></div>
+            </div>
+            <input class="input" id="ghInput" spellcheck="false" placeholder="粘贴 GitHub 链接，如 https://github.com/user/repo/archive/refs/heads/main.zip">
+            <div class="qr-actions">
+              <button class="btn primary" id="btnGhTest"><span data-ic="zap"></span>生成并测速</button>
+            </div>
+            <div class="gh-result" id="ghResult"><div class="empty-mini">镜像列表可在「设置」中维护</div></div>
+          </div>
+        </div>
+        <div class="card tip-card">
+          <span data-ic="info"></span>
+          <div>下载完成后，可在下载管理中右键或点击「导出」获取 curl / aria2c 命令；视频任务支持「边下边播」。二维码识别完全在本地完成，图片不会上传。</div>
+        </div>
+      </section>
+
+      <!-- ============ 书签与历史 ============ -->
+      <section class="page" id="page-library">
+        <div class="library-grid">
+          <div class="card lib-card">
+            <div class="card-head">
+              <div class="section-title">书签</div>
+            </div>
+            <div class="bm-form">
+              <input class="input" id="bmTitle" placeholder="备注名称（可选）">
+              <input class="input" id="bmUrl" spellcheck="false" placeholder="链接地址">
+              <button class="btn primary" id="btnAddBookmark">添加书签</button>
+            </div>
+            <div id="bookmarkList" class="lib-list"></div>
+          </div>
+          <div class="card lib-card">
+            <div class="card-head">
+              <div class="section-title">历史记录</div>
+              <button class="btn link danger" id="btnClearHistory">清空历史</button>
+            </div>
+            <div id="historyList" class="lib-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 设置 ============ -->
+      <section class="page" id="page-settings">
+        <div class="settings-wrap">
+          <div class="card settings-card">
+            <div class="settings-title"><span class="s-num">01</span>下载与常规</div>
+            <div class="form-row">
+              <label>下载保存目录</label>
+              <div class="inline-field"><input class="input" id="setDownloadDir" readonly><button class="btn subtle" id="btnChooseDir">选择目录</button></div>
+            </div>
+            <div class="form-grid3">
+              <div><label>同时下载任务数</label><input class="input" id="setMaxConcurrent" type="number" min="1" max="10"></div>
+              <div><label>单任务默认线程数</label><input class="input" id="setDefaultThreads" type="number" min="1" max="64"></div>
+              <div><label>全局限速（KB/s，0 不限）</label><input class="input" id="setSpeedLimit" type="number" min="0" max="1000000"></div>
+            </div>
+            <div class="form-grid2">
+              <div><label>主题外观</label>
+                <select class="input" id="setTheme"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select>
+              </div>
+              <div class="switch-group">
+                <label class="switch-row"><input type="checkbox" id="setCloseToTray"><span class="switch"></span>关闭主窗口时最小化到系统托盘</label>
+                <label class="switch-row"><input type="checkbox" id="setClipboardWatch"><span class="switch"></span>监听剪贴板中的网盘 / 媒体链接</label>
+                <label class="switch-row"><input type="checkbox" id="setNotify"><span class="switch"></span>下载完成后发送系统通知</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <div class="settings-title"><span class="s-num">02</span>账号凭证（可选）</div>
+            <p class="settings-hint">填写 Cookie 可提高取链成功率与下载速度。获取方式：浏览器登录对应网盘网页版 → F12 → Application → Cookies → 复制 <code>__puus</code> 等完整 Cookie 字符串。凭证仅保存在本机。</p>
+            <div class="form-row">
+              <label>夸克网盘 Cookie</label>
+              <textarea class="input mono" id="setQuarkCookie" rows="2" spellcheck="false" placeholder="__puus=...; __pus=..."></textarea>
+            </div>
+            <div class="form-row">
+              <label>UC 网盘 Cookie</label>
+              <textarea class="input mono" id="setUcCookie" rows="2" spellcheck="false" placeholder="__puus=...; ctoken=..."></textarea>
+            </div>
+            <div class="settings-title" style="margin-top:18px"><span class="s-num">03</span>自定义解析接口</div>
+            <p class="settings-hint">用于接入其他网盘或第三方解析服务。POST 时请求体模板中的 <code>{{url}}</code> 会替换为分享链接；接口需返回 JSON，格式为 <code>{ "files": [{ "name": "文件名", "url": "下载直链", "size": 123 }] }</code> 或直接返回数组。</p>
+            <div class="form-row">
+              <label>接口地址（留空则关闭）</label>
+              <input class="input mono" id="setCustomParserUrl" spellcheck="false" placeholder="https://your-parser.example.com/api/parse">
+            </div>
+            <div class="form-grid2">
+              <div><label>请求方法</label><select class="input" id="setCustomParserMethod"><option value="POST">POST（JSON 请求体）</option><option value="GET">GET（附带 ?url=）</option></select></div>
+              <div><label>请求头（JSON）</label><input class="input mono" id="setCustomParserHeaders" spellcheck="false" placeholder='{"Authorization":"Bearer xxx"}'></div>
+            </div>
+            <div class="form-row">
+              <label>请求体模板</label>
+              <textarea class="input mono" id="setCustomParserBody" rows="2" spellcheck="false">{"url":"{{url}}"}</textarea>
+            </div>
+            <div class="settings-title" style="margin-top:18px"><span class="s-num">04</span>GitHub 镜像前缀</div>
+            <p class="settings-hint">每行一个镜像前缀，例如 <code>https://ghproxy.net/</code>，用于工具箱中的 GitHub 加速。</p>
+            <textarea class="input mono" id="setGithubMirrors" rows="3" spellcheck="false"></textarea>
+          </div>
+
+          <div class="save-bar">
+            <span class="settings-hint" id="aboutInfo"></span>
+            <button class="btn primary big" id="btnSaveSettings"><span data-ic="check"></span>保存设置</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<!-- 视频播放器 -->
+<div class="modal hidden" id="playerModal">
+  <div class="modal-card player-card">
+    <div class="modal-head">
+      <div class="modal-title" id="playerTitle">正在播放</div>
+      <button class="btn icon-only ghost" id="btnClosePlayer"><span data-ic="x"></span></button>
+    </div>
+    <div class="player-wrap">
+      <video id="playerVideo" controls autoplay playsinline></video>
+    </div>
+    <div class="player-foot" id="playerFoot"></div>
+  </div>
+</div>
+
+<!-- 导出命令 -->
+<div class="modal hidden" id="exportModal">
+  <div class="modal-card export-card">
+    <div class="modal-head">
+      <div class="modal-title">导出下载命令</div>
+      <button class="btn icon-only ghost" id="btnCloseExport"><span data-ic="x"></span></button>
+    </div>
+    <div class="seg" id="exportTabs">
+      <button class="seg-btn active" data-format="curl">curl</button>
+      <button class="seg-btn" data-format="aria2">aria2c</button>
+    </div>
+    <textarea class="input mono export-text" id="exportText" readonly rows="9"></textarea>
+    <div class="export-foot">
+      <button class="btn primary" id="btnCopyExport"><span data-ic="copy"></span>复制命令</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/jsQR.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
